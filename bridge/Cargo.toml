@@ -27,7 +27,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "fs"] }
 # certificate / App ID / profile, and on-device code signing. No keyring feature: secrets go
 # to the iOS Keychain through the storage callbacks in src/signing.rs.
 isideload = { version = "=0.6.4", default-features = false, features = ["install", "tokio-mt"] }
-rootcause = "0.12"
+rootcause = "0.13"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 libc = "0.2"
 
