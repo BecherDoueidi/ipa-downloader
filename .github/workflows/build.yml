@@ -6,7 +6,8 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel runner: the arm64 macOS pool is often out of capacity. It still cross-compiles for iOS.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
