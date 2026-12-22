@@ -26,7 +26,7 @@ tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "fs"] }
 # Free Apple ID signing (MIT, used by iloader): Apple ID login + 2FA, anisette, developer
 # certificate / App ID / profile, and on-device code signing. No keyring feature: secrets go
 # to the iOS Keychain through the storage callbacks in src/signing.rs.
-isideload = { version = "=0.5.2", default-features = false, features = ["install", "tokio-mt"] }
+isideload = { version = "=0.6.4", default-features = false, features = ["install", "tokio-mt"] }
 rootcause = "0.12"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 libc = "0.2"

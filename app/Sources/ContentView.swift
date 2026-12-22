@@ -79,7 +79,7 @@ struct ContentView: View {
                     Button("Self-reinstall test") { runSelfReinstall() }.disabled(!ready)
                     Button("Choose IPA…") { importTarget = .ipa; showImporter = true }
                     if let ipaName { Text(ipaName).font(.footnote).foregroundStyle(.secondary) }
-                    Button("Install chosen IPA") { runInstall(url: PairingStore.ipaURL, label: ipaName ?? "IPA") }
+                    Button("Install chosen IPA (must already be signed)") { runInstall(url: PairingStore.ipaURL, label: ipaName ?? "IPA") }
                         .disabled(!ready || ipaName == nil)
                     if let progress { ProgressView(value: progress, total: 100) }
                 } header: {
@@ -224,9 +224,31 @@ struct ContentView: View {
         }
     }
 
+    /// The remote pairing port changes after a reboot or iOS update, so look it up again right
+    /// before every RPPairing operation instead of reusing a stale one.
+    private func withFreshPort(_ body: @escaping (UInt16) -> Void) {
+        guard pairingKind == .rppairing else { body(currentPort); return }
+        busy = true
+        let finder = RemotePairingPortFinder()
+        portFinder = finder
+        finder.find { port, description in
+            DispatchQueue.main.async {
+                portFinder = nil
+                if let port {
+                    portText = String(port)
+                    append("Port lookup: \(description)")
+                } else {
+                    append("Port lookup failed (\(description)); trying port \(portText)")
+                }
+                body(currentPort)
+            }
+        }
+    }
+
     private func runTestConnection() {
         guard let pairing else { return }
-        let kind = pairingKind, ip = targetIP, port = currentPort
+        withFreshPort { port in
+        let kind = pairingKind, ip = targetIP
         busy = true
         append("── Test connection (\(kind.label), \(ip)\(kind == .rppairing ? ":\(port)" : "")) ──")
         DispatchQueue.global(qos: .userInitiated).async {
@@ -235,6 +257,7 @@ struct ContentView: View {
                 append(result.log)
                 busy = false
             }
+        }
         }
     }
 
@@ -252,7 +275,8 @@ struct ContentView: View {
 
     private func runInstall(url: URL, label: String, extraProgress: ((UInt64) -> Void)? = nil) {
         guard let pairing else { return }
-        let kind = pairingKind, ip = targetIP, port = currentPort
+        withFreshPort { port in
+        let kind = pairingKind, ip = targetIP
         busy = true
         progress = 0
         append("── Install \(label) (\(kind.label)) ──")
@@ -266,6 +290,7 @@ struct ContentView: View {
                 progress = nil
                 busy = false
             }
+        }
         }
     }
 
@@ -314,7 +339,8 @@ struct ContentView: View {
 
     private func runSignAndInstall() {
         guard let pairing else { return }
-        let kind = pairingKind, ip = targetIP, port = currentPort, revoke = allowRevoke
+        withFreshPort { port in
+        let kind = pairingKind, ip = targetIP, revoke = allowRevoke
         let label = ipaName ?? "IPA"
         busy = true
         progress = 0
@@ -329,6 +355,7 @@ struct ContentView: View {
                 progress = nil
                 busy = false
             }
+        }
         }
     }
 

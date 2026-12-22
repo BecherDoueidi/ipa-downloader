@@ -94,8 +94,14 @@ impl SideloadingStorage for KeychainStorage {
         }
         let value = unsafe { CStr::from_ptr(ptr) }.to_string_lossy().into_owned();
         unsafe { libc::free(ptr as *mut c_void) };
-        // isideload's default `delete` stores "", so treat empty as absent.
+        // `delete` below stores "", so treat empty as absent.
         Ok(if value.is_empty() { None } else { Some(value) })
+    }
+
+    fn delete(&self, key: &str) -> Result<bool, Report> {
+        let existed = self.retrieve(key)?.is_some();
+        self.store(key, "")?;
+        Ok(existed)
     }
 }
 
